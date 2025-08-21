@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Car Investment Gallery — 3000 Good Investments</title>
+<style>
+  :root{
+    --bg:#0f1724; --card:#162033; --muted:#94a3b8; --accent:#38bdf8;
+    --good-bg:#063b2e; --good-text:#34d399;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,Segoe UI,Arial;background:var(--bg);color:#e6eef8}
+  .container{max-width:1200px;margin:20px auto;padding:18px;display:grid;grid-template-columns:1fr 320px;gap:18px}
+  header{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+  h1{margin:0;font-size:22px}
+  p.lead{margin:0;color:var(--muted);font-size:13px}
+  .controls{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+  .controls > *{padding:8px;border-radius:8px;border:0;background:rgba(255,255,255,0.03);color:inherit}
+  .controls input{flex:1;min-width:160px}
+  .controls select{min-width:160px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.03);display:flex;flex-direction:column;gap:8px}
+  .meta{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .title{font-weight:700;font-size:15px}
+  .muted{color:var(--muted);font-size:13px}
+  .badge-good{background:var(--good-bg);color:var(--good-text);padding:6px 8px;border-radius:999px;font-size:12px}
+  .sidebar{background:var(--card);padding:14px;border-radius:12px;height:fit-content}
+  .sidebar h3{margin:0 0 8px 0}
+  .top-list{display:flex;flex-direction:column;gap:8px}
+  .top-item{display:flex;flex-direction:column;gap:4px;background:rgba(255,255,255,0.02);padding:8px;border-radius:8px;cursor:pointer}
+  .load-more{display:block;width:100%;padding:10px;border-radius:8px;border:0;background:var(--accent);color:#022;cursor:pointer;margin-top:10px;font-weight:700}
+  footer.note{grid-column:1/-1;color:var(--muted);font-size:13px;margin-top:12px;text-align:center}
+  @media (max-width:920px){.container{grid-template-columns:1fr}.sidebar{order:2}}
+</style>
+</head>
+<body>
+  <div class="container">
+    <main>
+      <header>
+        <h1>Car Investment Gallery</h1>
+        <p class="lead">3,000 auto-generated cars — all marked <strong>Good</strong> investment. Use search, filter, sort and load more to browse efficiently.</p>
+
+        <div class="controls">
+          <input id="searchInput" type="search" placeholder="Search by name, brand or type...">
+          <select id="companySelect">
+            <option value="all">All companies</option>
+          </select>
+          <select id="filterSelect">
+            <option value="all">All potentials</option>
+            <option value="Good" selected>Good</option>
+            <option value="Moderate">Moderate</option>
+            <option value="Not Recommended">Not Recommended</option>
+          </select>
+          <select id="sortSelect">
+            <option value="name">Sort by Name (A → Z)</option>
+            <option value="year">Sort by Year (new → old)</option>
+            <option value="type">Sort by Type (A → Z)</option>
+            <option value="price">Sort by Price (high → low)</option>
+          </select>
+        </div>
+      </header>
+
+      <section id="cards" class="grid"></section>
+      <button id="loadMore" class="load-more">Load more</button>
+    </main>
+
+    <aside class="sidebar">
+      <h3>Top Investment Cars</h3>
+      <div id="topList" class="top-list"></div>
+      <hr style="border:none;height:1px;background:rgba(255,255,255,0.03);margin:12px 0">
+      <p class="muted" style="font-size:13px;margin:0">Quick filters</p>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button onclick="applyQuick('Good')" style="padding:8px;border-radius:8px;border:0;background:var(--good-bg);color:var(--good-text);cursor:pointer">Good</button>
+        <button onclick="applyQuick('Moderate')" style="padding:8px;border-radius:8px;border:0;background:rgba(255,165,0,0.08);color:var(--muted);cursor:pointer">Moderate</button>
+        <button onclick="applyQuick('Not Recommended')" style="padding:8px;border-radius:8px;border:0;background:rgba(255,0,0,0.06);color:var(--muted);cursor:pointer">Not Recommended</button>
+      </div>
+    </aside>
+  </div>
+
+<script>
+/* ========= Data generation with HP & Torque ========= */
+(function(){
+  const BRANDS = ['Toyota','Mercedes','BMW','Audi','Nissan','Porsche','Lamborghini','Ferrari','Hyundai','Kia',
+    'Ford','Chevrolet','Mazda','Honda','Jeep','Renault','Peugeot','Skoda','Mitsubishi','GMC'];
+  const TYPES = ['Sedan','SUV','Coupe','Hatchback','Convertible','Electric','Supercar','Sports','JDM','Classic'];
+  const MODELS_BY_BRAND = {
+    Toyota:['Corolla','Camry','Supra','Yaris'],
+    Mercedes:['C-Class','E-Class','S-Class','AMG GT'],
+    BMW:['3 Series','5 Series','X5','M3'],
+    Audi:['A4','A6','Q5','R8'],
+    Nissan:['Skyline','GT-R','Sunny','X-Trail'],
+    Porsche:['911','Cayenne','Boxster','Panamera'],
+    Lamborghini:['Urus','Huracan','Aventador','Miura'],
+    Ferrari:['488','F8','250 GTO','Portofino'],
+    Hyundai:['Elantra','Sonata','Kona','Tucson'],
+    Kia:['Sportage','Cerato','Stinger','Sorento'],
+    Ford:['Mustang','Explorer','Focus','GT'],
+    Chevrolet:['Camaro','Cruze','Tahoe','Corvette'],
+    Mazda:['RX-7','CX-5','Mazda3','MX-5'],
+    Honda:['Civic','Accord','NSX','CR-V'],
+    Jeep:['Grand Cherokee','Wrangler','Compass'],
+    Renault:['Megane','Kadjar','Clio'],
+    Peugeot:['3008','208','308'],
+    Skoda:['Octavia','Kodiaq','Fabia'],
+    Mitsubishi:['Lancer','Eclipse Cross','Outlander'],
+    GMC:['Sierra','Yukon']
+  };
+  const rnd = (min,max) => Math.floor(Math.random()*(max-min+1))+min;
+  const fmtPrice = (n) => n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",") + " EGP";
+
+  const TOTAL = 3000;
+  const generated = new Array(TOTAL).fill(null).map((_,i)=>{
+    const id = i+1;
+    const brand = BRANDS[rnd(0,BRANDS.length-1)];
+    const modelsForBrand = MODELS_BY_BRAND[brand] || ['Model'];
+    const model = modelsForBrand[rnd(0,modelsForBrand.length-1)];
+    const variant = (rnd(1,99) <= 10) ? `GT-${rnd(100,999)}` : `Mk${rnd(1,6)}`;
+    const name = `${brand} ${model} ${variant}`;
+    const type = TYPES[rnd(0,TYPES.length-1)];
+    const year = (id <= 200) ? rnd(1950,1999) : rnd(1995,2024);
+    const base = (type==='Supercar' || brand==='Ferrari' || brand==='Lamborghini') ? rnd(3000000,70000000)
+               : (brand==='Porsche' || brand==='Mercedes' || brand==='BMW') ? rnd(800000,3000000)
+               : rnd(200000,1200000);
+    const price = fmtPrice(base);
+    const topSpeed = rnd(140,380) + ' km/h';
+    const potential = 'Good';
+    const hp = rnd(150,900); // Horsepower
+    const torque = rnd(200,1000); // Torque
+    return { id, name, brand, model, variant, year, type, price, topSpeed, potential, hp, torque };
+  });
+  window.GENERATED_CARS = generated;
+})();
+
+/* ========= Rendering ========= */
+(function(){
+  const cars = window.GENERATED_CARS;
+  const cardsEl = document.getElementById('cards');
+  const topListEl = document.getElementById('topList');
+  const searchInput = document.getElementById('searchInput');
+  const companySelect = document.getElementById('companySelect');
+  const filterSelect = document.getElementById('filterSelect');
+  const sortSelect = document.getElementById('sortSelect');
+  const loadMoreBtn = document.getElementById('loadMore');
+
+  (function populateCompanies(){
+    const brands = Array.from(new Set(cars.map(c=>c.brand))).sort();
+    for(const b of brands){
+      const opt = document.createElement('option');
+      opt.value = b;
+      opt.textContent = b;
+      companySelect.appendChild(opt);
+    }
+  })();
+
+  const BATCH_SIZE = 50;
+  let currentOffset = 0;
+  let currentResults = [];
+
+  function debounce(fn, wait=180){
+    let t; return (...args)=>{ clearTimeout(t); t=setTimeout(()=>fn(...args), wait); };
+  }
+  function escapeHtml(s){ return String(s).replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+
+  function createCard(car){
+    const div = document.createElement('article');
+    div.className = 'card';
+    div.innerHTML = `
+      <div class="meta">
+        <div style="min-width:0">
+          <div class="title">${escapeHtml(car.name)}</div>
+          <div class="muted">${escapeHtml(car.brand)} • ${escapeHtml(car.model)} • ${car.variant}</div>
+        </div>
+        <div style="text-align:right">
+          <div class="badge-good">Good</div>
+          <div class="muted" style="font-size:12px;margin-top:6px">Year: ${car.year}</div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div class="muted" style="font-size:13px">
+          Type: ${escapeHtml(car.type)}<br>
+          🏎️ ${car.hp} HP | ⚡ ${car.torque} Nm
+        </div>
+        <div style="text-align:right">
+          <div style="font-weight:700">${car.price}</div>
+          <div class="muted" style="font-size:12px">Top: ${car.topSpeed}</div>
+        </div>
+      </div>
+    `;
+    return div;
+  }
+
+  function renderBatch(){
+    const frag = document.createDocumentFragment();
+    const end = Math.min(currentOffset + BATCH_SIZE, currentResults.length);
+    for(let i=currentOffset;i<end;i++) frag.appendChild(createCard(currentResults[i]));
+    cardsEl.appendChild(frag);
+    currentOffset = end;
+    loadMoreBtn.style.display = (currentOffset < currentResults.length) ? 'block' : 'none';
+    if(currentResults.length === 0){
+      cardsEl.innerHTML = '<p class="muted" style="padding:12px">No cars match your search/filters.</p>';
+      loadMoreBtn.style.display = 'none';
+    }
+  }
+
+  function filterAndSortAndReset(){
+    const q = searchInput.value.trim().toLowerCase();
+    const companyFilter = companySelect.value;
+    const potentialFilter = filterSelect.value;
+    const sort = sortSelect.value;
+    currentResults = cars.filter(c=>{
+      const matchesQuery = q === '' || (
+        c.name.toLowerCase().includes(q) || c.brand.toLowerCase().includes(q) ||
+        c.model.toLowerCase().includes(q) || c.type.toLowerCase().includes(q) ||
+        String(c.year).includes(q));
+      const matchesPotential = (potentialFilter === 'all') ? true : (c.potential === potentialFilter);
+      const matchesCompany = (companyFilter === 'all') ? true : (c.brand === companyFilter);
+      return matchesQuery && matchesPotential && matchesCompany;
+    });
+    if(sort === 'name') currentResults.sort((a,b)=>a.name.localeCompare(b.name));
+    else if(sort === 'year') currentResults.sort((a,b)=>b.year - a.year);
+    else if(sort === 'type') currentResults.sort((a,b)=>a.type.localeCompare(b.type));
+    else if(sort === 'price'){
+      const num = s=>Number(String(s).replace(/[^\d]/g,'')); currentResults.sort((a,b)=>num(b.price)-num(a.price));
+    }
+    cardsEl.innerHTML = ''; currentOffset = 0; renderBatch(); renderTopList();
+  }
+
+  function renderTopList(){
+    const top = cars.filter(c=>c.potential==='Good').sort((a,b)=>b.year - a.year).slice(0,10);
+    topListEl.innerHTML = '';
+    top.forEach(c=>{
+      const item = document.createElement('div');
+      item.className = 'top-item';
+      item.innerHTML = `<div style="font-weight:700">${escapeHtml(c.name)}</div>
+                        <div class="muted" style="font-size:13px">${c.year} • ${escapeHtml(c.brand)}</div>`;
+      item.onclick = ()=>{ searchInput.value=c.name; filterAndSortAndReset(); window.scrollTo({top:0,behavior:'smooth'}); };
+      topListEl.appendChild(item);
+    });
+  }
+
+  window.applyQuick = function(val){ filterSelect.value=val; filterAndSortAndReset(); };
+  searchInput.addEventListener('input', debounce(filterAndSortAndReset,220));
+  companySelect.addEventListener('change', filterAndSortAndReset);
+  filterSelect.addEventListener('change', filterAndSortAndReset);
+  sortSelect.addEventListener('change', filterAndSortAndReset);
+  loadMoreBtn.addEventListener('click', renderBatch);
+
+  filterAndSortAndReset();
+})();
+</script>
+</body>
+</html>
